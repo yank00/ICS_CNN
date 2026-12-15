@@ -1,0 +1,89 @@
+{
+ "class_balance": {
+  "crack": {
+   "test": 41,
+   "train": 181,
+   "val": 41
+  },
+  "inclusion": {
+   "test": 65,
+   "train": 292,
+   "val": 65
+  },
+  "normal": {
+   "test": 368,
+   "train": 1697,
+   "val": 368
+  },
+  "patches": {
+   "test": 105,
+   "train": 481,
+   "val": 105
+  },
+  "pitting": {
+   "test": 118,
+   "train": 546,
+   "val": 118
+  },
+  "scratch": {
+   "test": 140,
+   "train": 644,
+   "val": 140
+  }
+ },
+ "exact_duplicates": 0,
+ "global_stats_RF_acc": 0.3907,
+ "raw_pixels_LogReg_acc": 0.3309,
+ "handcrafted_RF_acc": 0.6356,
+ "handcrafted_RF_macroF1": 0.4519,
+ "handcrafted_RF_confusion": [
+  [
+   341,
+   2,
+   1,
+   0,
+   7,
+   17
+  ],
+  [
+   35,
+   71,
+   1,
+   8,
+   22,
+   3
+  ],
+  [
+   12,
+   5,
+   3,
+   6,
+   13,
+   2
+  ],
+  [
+   23,
+   8,
+   2,
+   17,
+   15,
+   0
+  ],
+  [
+   22,
+   3,
+   2,
+   6,
+   83,
+   2
+  ],
+  [
+   85,
+   3,
+   0,
+   0,
+   0,
+   17
+  ]
+ ]
+}

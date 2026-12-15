@@ -1,0 +1,16 @@
+# середовище Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+
+# сирі дані генеруються скриптом 1_generate_raw_data.py
+data/raw/
+
+# NEU-CLS не публікуємо (чужий датасет), готується скриптом 2_convert_neu.py
+data/NEU-CLS-64/
+
+# службові бази
+results/demo.db
+results/smoke.db

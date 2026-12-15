@@ -1,0 +1,196 @@
+{
+  "funnel": [
+    {
+      "step": "Усього записів (файли ∪ розмітка)",
+      "remaining": 5960,
+      "removed": 0,
+      "comment": ""
+    },
+    {
+      "step": "Рядок розмітки без файлу",
+      "remaining": 5943,
+      "removed": 17,
+      "comment": "немає зображення"
+    },
+    {
+      "step": "Файл без рядка розмітки",
+      "remaining": 5920,
+      "removed": 23,
+      "comment": "немає мітки"
+    },
+    {
+      "step": "Пошкоджений файл",
+      "remaining": 5897,
+      "removed": 23,
+      "comment": "PNG не відкривається"
+    },
+    {
+      "step": "Порожня / невизначена мітка",
+      "remaining": 5784,
+      "removed": 113,
+      "comment": "'', '?', 'unknown', 'defect' ..."
+    },
+    {
+      "step": "Порожній кадр",
+      "remaining": 5751,
+      "removed": 33,
+      "comment": "std < 3 або >90 % пікселів чорні/пересвічені"
+    },
+    {
+      "step": "Приведено до L 64×64",
+      "remaining": 5751,
+      "removed": 0,
+      "comment": "перетворено 172 файлів (RGB / 128×128 / 64×80)"
+    },
+    {
+      "step": "Калібрування cam3",
+      "remaining": 5751,
+      "removed": 0,
+      "comment": "x' = 1.605·x -10.4 для 912 кадрів"
+    },
+    {
+      "step": "Кластер копій з різними мітками",
+      "remaining": 5700,
+      "removed": 51,
+      "comment": "мітка неоднозначна — видалити весь кластер"
+    },
+    {
+      "step": "Зайва копія (точна або майже)",
+      "remaining": 5584,
+      "removed": 116,
+      "comment": "точні та майже-копії (55 пар майже-копій), залишено по одній"
+    },
+    {
+      "step": "Стратифіковане розбиття 70/15/15",
+      "remaining": 5584,
+      "removed": 0,
+      "comment": "train: 3910, val: 837, test: 837"
+    },
+    {
+      "step": "Підозріла мітка в train",
+      "remaining": 5515,
+      "removed": 69,
+      "comment": "out-of-fold p(мітка) < 0.02; у val/test 28 кадрів -> review_queue.csv"
+    },
+    {
+      "step": "Очищення метаданих",
+      "remaining": 5515,
+      "removed": 0,
+      "comment": "{\"line_speed_to_null\": 58, \"comma_decimal_fixed\": 863, \"dates_parsed\": 5355, \"dates_missing\": 160}"
+    }
+  ],
+  "format_fixed": 172,
+  "near_duplicate_pairs": 55,
+  "metadata": {
+    "line_speed_to_null": 58,
+    "comma_decimal_fixed": 863,
+    "dates_parsed": 5355,
+    "dates_missing": 160
+  },
+  "review_queue": 28,
+  "quality_vs_truth": {
+    "by_issue": [
+      {
+        "issue": "blank_black",
+        "n": 8,
+        "removed": 8,
+        "kept": 0
+      },
+      {
+        "issue": "blank_gray",
+        "n": 14,
+        "removed": 14,
+        "kept": 0
+      },
+      {
+        "issue": "blank_white",
+        "n": 12,
+        "removed": 12,
+        "kept": 0
+      },
+      {
+        "issue": "camera_drift",
+        "n": 942,
+        "removed": 84,
+        "kept": 858
+      },
+      {
+        "issue": "corrupted",
+        "n": 23,
+        "removed": 23,
+        "kept": 0
+      },
+      {
+        "issue": "exact_duplicate",
+        "n": 62,
+        "removed": 62,
+        "kept": 0
+      },
+      {
+        "issue": "exact_duplicate_conflict",
+        "n": 25,
+        "removed": 25,
+        "kept": 0
+      },
+      {
+        "issue": "label_noise",
+        "n": 229,
+        "removed": 61,
+        "kept": 168
+      },
+      {
+        "issue": "missing_label",
+        "n": 87,
+        "removed": 86,
+        "kept": 1
+      },
+      {
+        "issue": "near_duplicate",
+        "n": 56,
+        "removed": 55,
+        "kept": 1
+      },
+      {
+        "issue": "no_annotation_row",
+        "n": 23,
+        "removed": 23,
+        "kept": 0
+      },
+      {
+        "issue": "rgb",
+        "n": 59,
+        "removed": 2,
+        "kept": 57
+      },
+      {
+        "issue": "size_128",
+        "n": 87,
+        "removed": 6,
+        "kept": 81
+      },
+      {
+        "issue": "size_64x80",
+        "n": 31,
+        "removed": 2,
+        "kept": 29
+      },
+      {
+        "issue": "unknown_label",
+        "n": 28,
+        "removed": 28,
+        "kept": 0
+      }
+    ],
+    "clean_items": 4420,
+    "clean_removed": 42,
+    "final_label_noise": 168,
+    "final_label_noise_rate": 0.0305,
+    "final_label_noise_by_split": {
+      "train": 102,
+      "val": 34,
+      "test": 32
+    },
+    "raw_label_noise_rate": 0.0385
+  },
+  "seconds": 91.7
+}

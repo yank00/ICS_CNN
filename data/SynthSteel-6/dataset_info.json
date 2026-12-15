@@ -1,0 +1,79 @@
+{
+  "name": "SynthSteel-6",
+  "version": "2.0 (очищено з SynthSteel-6-raw)",
+  "seed": 2026,
+  "image_size": [
+    64,
+    64
+  ],
+  "channels": 1,
+  "dtype": "uint8",
+  "classes": [
+    "normal",
+    "scratch",
+    "crack",
+    "inclusion",
+    "pitting",
+    "patches"
+  ],
+  "classes_ua": {
+    "normal": "без дефекту",
+    "scratch": "подряпина",
+    "crack": "тріщина",
+    "inclusion": "неметалеве включення",
+    "pitting": "точкова корозія (пітинг)",
+    "patches": "плями / нерівномірність поверхні"
+  },
+  "total": 5515,
+  "split_counts": {
+    "train": 3841,
+    "val": 837,
+    "test": 837
+  },
+  "class_counts": {
+    "train": {
+      "normal": 1697,
+      "scratch": 644,
+      "crack": 181,
+      "inclusion": 292,
+      "pitting": 546,
+      "patches": 481
+    },
+    "val": {
+      "normal": 368,
+      "scratch": 140,
+      "crack": 41,
+      "inclusion": 65,
+      "pitting": 118,
+      "patches": 105
+    },
+    "test": {
+      "normal": 368,
+      "scratch": 140,
+      "crack": 41,
+      "inclusion": 65,
+      "pitting": 118,
+      "patches": 105
+    }
+  },
+  "class_weights": {
+    "normal": 0.3772,
+    "scratch": 0.994,
+    "crack": 3.5368,
+    "inclusion": 2.1924,
+    "pitting": 1.1725,
+    "patches": 1.3309
+  },
+  "search_subset_counts": {
+    "train": 1343,
+    "val": 293
+  },
+  "train_mean": 0.49305,
+  "train_std": 0.10944,
+  "camera_calibration": {
+    "camera": "cam3",
+    "gain": 1.6052,
+    "offset": -10.43
+  },
+  "generator": "data_tools/make_raw_dataset.py -> prepare_data.py"
+}
