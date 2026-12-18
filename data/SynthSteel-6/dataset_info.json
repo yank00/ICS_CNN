@@ -1,6 +1,6 @@
 {
   "name": "SynthSteel-6",
-  "version": "2.0 (очищено з SynthSteel-6-raw)",
+  "version": "3.0 (розбиття до очистки, еталонні мітки val/test)",
   "seed": 2026,
   "image_size": [
     64,
@@ -24,56 +24,73 @@
     "pitting": "точкова корозія (пітинг)",
     "patches": "плями / нерівномірність поверхні"
   },
-  "total": 5515,
+  "total": 5516,
   "split_counts": {
-    "train": 3841,
-    "val": 837,
-    "test": 837
+    "train": 3834,
+    "test": 841,
+    "val": 841
   },
   "class_counts": {
     "train": {
-      "normal": 1697,
+      "normal": 1692,
       "scratch": 644,
-      "crack": 181,
-      "inclusion": 292,
-      "pitting": 546,
-      "patches": 481
+      "crack": 178,
+      "inclusion": 294,
+      "pitting": 540,
+      "patches": 486
     },
     "val": {
-      "normal": 368,
-      "scratch": 140,
-      "crack": 41,
-      "inclusion": 65,
-      "pitting": 118,
-      "patches": 105
+      "normal": 385,
+      "scratch": 146,
+      "crack": 36,
+      "inclusion": 61,
+      "pitting": 114,
+      "patches": 99
     },
     "test": {
-      "normal": 368,
-      "scratch": 140,
-      "crack": 41,
-      "inclusion": 65,
-      "pitting": 118,
-      "patches": 105
+      "normal": 380,
+      "scratch": 144,
+      "crack": 33,
+      "inclusion": 66,
+      "pitting": 117,
+      "patches": 101
     }
   },
   "class_weights": {
-    "normal": 0.3772,
-    "scratch": 0.994,
-    "crack": 3.5368,
-    "inclusion": 2.1924,
-    "pitting": 1.1725,
-    "patches": 1.3309
+    "normal": 0.3777,
+    "scratch": 0.9922,
+    "crack": 3.5899,
+    "inclusion": 2.1735,
+    "pitting": 1.1833,
+    "patches": 1.3148
   },
   "search_subset_counts": {
-    "train": 1343,
-    "val": 293
+    "train": 1341,
+    "val": 295
   },
-  "train_mean": 0.49305,
-  "train_std": 0.10944,
+  "train_mean": 0.494787,
+  "train_std": 0.109209,
   "camera_calibration": {
     "camera": "cam3",
-    "gain": 1.6052,
-    "offset": -10.43
+    "gain": 1.5894,
+    "offset": -8.08,
+    "fitted_on": "train"
   },
-  "generator": "data_tools/make_raw_dataset.py -> prepare_data.py"
+  "eval_labels": "val/test: еталонні мітки з _truth",
+  "dirty_train_size": 4032,
+  "generator": "1_generate_raw_data.py -> 4_prepare_data.py",
+  "holdout": {
+    "total": 2872,
+    "raw_records": 2979,
+    "md5_overlap_with_main": 0,
+    "class_counts": {
+      "normal": 1291,
+      "scratch": 489,
+      "crack": 124,
+      "inclusion": 225,
+      "pitting": 396,
+      "patches": 347
+    },
+    "source": "data/raw/SynthSteel-6-holdout"
+  }
 }

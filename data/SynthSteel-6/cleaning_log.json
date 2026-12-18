@@ -43,51 +43,56 @@
       "comment": "перетворено 172 файлів (RGB / 128×128 / 64×80)"
     },
     {
-      "step": "Калібрування cam3",
+      "step": "Розбиття групами копій 70/15/15",
       "remaining": 5751,
       "removed": 0,
-      "comment": "x' = 1.605·x -10.4 для 912 кадрів"
+      "comment": "train: 4032, val: 863, test: 856; 55 пар майже-копій"
     },
     {
-      "step": "Кластер копій з різними мітками",
-      "remaining": 5700,
-      "removed": 51,
-      "comment": "мітка неоднозначна — видалити весь кластер"
+      "step": "Еталонні мітки для val/test",
+      "remaining": 5751,
+      "removed": 0,
+      "comment": "виправлено міток: val 43, test 32 (за _truth)"
+    },
+    {
+      "step": "train: група копій з різними мітками",
+      "remaining": 5718,
+      "removed": 33,
+      "comment": "мітка неоднозначна - видалити всю групу"
     },
     {
       "step": "Зайва копія (точна або майже)",
-      "remaining": 5584,
-      "removed": 116,
-      "comment": "точні та майже-копії (55 пар майже-копій), залишено по одній"
+      "remaining": 5593,
+      "removed": 125,
+      "comment": "у кожній групі залишено один кадр"
     },
     {
-      "step": "Стратифіковане розбиття 70/15/15",
-      "remaining": 5584,
+      "step": "Калібрування cam3",
+      "remaining": 5593,
       "removed": 0,
-      "comment": "train: 3910, val: 837, test: 837"
+      "comment": "x' = 1.589·x -8.1, оцінено на 609 кадрах train, застосовано до 873 кадрів"
     },
     {
-      "step": "Підозріла мітка в train",
-      "remaining": 5515,
-      "removed": 69,
-      "comment": "out-of-fold p(мітка) < 0.02; у val/test 28 кадрів -> review_queue.csv"
+      "step": "train: підозріла мітка",
+      "remaining": 5516,
+      "removed": 77,
+      "comment": "out-of-fold p(мітка) < 0.02, модель навчена лише на train"
     },
     {
       "step": "Очищення метаданих",
-      "remaining": 5515,
+      "remaining": 5516,
       "removed": 0,
-      "comment": "{\"line_speed_to_null\": 58, \"comma_decimal_fixed\": 863, \"dates_parsed\": 5355, \"dates_missing\": 160}"
+      "comment": "{\"line_speed_to_null\": 58, \"comma_decimal_fixed\": 860, \"dates_parsed\": 5354, \"dates_missing\": 162}"
     }
   ],
   "format_fixed": 172,
   "near_duplicate_pairs": 55,
   "metadata": {
     "line_speed_to_null": 58,
-    "comma_decimal_fixed": 863,
-    "dates_parsed": 5355,
-    "dates_missing": 160
+    "comma_decimal_fixed": 860,
+    "dates_parsed": 5354,
+    "dates_missing": 162
   },
-  "review_queue": 28,
   "quality_vs_truth": {
     "by_issue": [
       {
@@ -111,8 +116,8 @@
       {
         "issue": "camera_drift",
         "n": 942,
-        "removed": 84,
-        "kept": 858
+        "removed": 82,
+        "kept": 860
       },
       {
         "issue": "corrupted",
@@ -135,20 +140,20 @@
       {
         "issue": "label_noise",
         "n": 229,
-        "removed": 61,
-        "kept": 168
+        "removed": 64,
+        "kept": 165
       },
       {
         "issue": "missing_label",
         "n": 87,
-        "removed": 86,
-        "kept": 1
+        "removed": 87,
+        "kept": 0
       },
       {
         "issue": "near_duplicate",
         "n": 56,
-        "removed": 55,
-        "kept": 1
+        "removed": 56,
+        "kept": 0
       },
       {
         "issue": "no_annotation_row",
@@ -165,14 +170,14 @@
       {
         "issue": "size_128",
         "n": 87,
-        "removed": 6,
-        "kept": 81
+        "removed": 7,
+        "kept": 80
       },
       {
         "issue": "size_64x80",
         "n": 31,
-        "removed": 2,
-        "kept": 29
+        "removed": 3,
+        "kept": 28
       },
       {
         "issue": "unknown_label",
@@ -182,15 +187,35 @@
       }
     ],
     "clean_items": 4420,
-    "clean_removed": 42,
-    "final_label_noise": 168,
-    "final_label_noise_rate": 0.0305,
+    "clean_removed": 36,
+    "final_label_noise": 103,
+    "final_label_noise_rate": 0.0187,
     "final_label_noise_by_split": {
-      "train": 102,
-      "val": 34,
-      "test": 32
+      "train": 103,
+      "val": 0,
+      "test": 0
     },
-    "raw_label_noise_rate": 0.0385
+    "raw_label_noise_rate": 0.0385,
+    "sources_in_several_splits": 0,
+    "relabeled_val_test": {
+      "train": 0,
+      "val": 43,
+      "test": 32
+    }
   },
-  "seconds": 91.7
+  "holdout": {
+    "total": 2872,
+    "raw_records": 2979,
+    "md5_overlap_with_main": 0,
+    "class_counts": {
+      "normal": 1291,
+      "scratch": 489,
+      "crack": 124,
+      "inclusion": 225,
+      "pitting": 396,
+      "patches": 347
+    },
+    "source": "data/raw/SynthSteel-6-holdout"
+  },
+  "seconds": 72.8
 }

@@ -3,10 +3,8 @@
 
 Запуск:  python -m streamlit run app.py
 """
-import glob
 import json
 import os
-import re
 
 import numpy as np
 import pandas as pd
@@ -18,7 +16,8 @@ from PIL import Image
 
 from src import analysis
 from src.data import load_arrays, standardize
-from src.experiment import MODELS_DIR, load_model
+from src.cuckoo import MAIN_ALGORITHMS
+from src.experiment import load_model
 from src.gradcam import grad_cam
 from src.raw_data import to_gray64
 from src.storage import ExperimentDB
@@ -37,32 +36,40 @@ def get_model(path):
 
 
 @st.cache_data
-def get_test_images(dataset):
+def get_eval_images(dataset):
+    """Відкладена вибірка (SynthSteel-6) або тест (NEU-CLS) - дані, які не брали участі у виборі моделі."""
+    h = load_arrays(dataset, "holdout")
+    if h:
+        return h["x_holdout"], h["y_holdout"], "відкладеної вибірки"
     a = load_arrays(dataset)
-    return a["x_test"], a["y_test"]
+    return a["x_test"], a["y_test"], "тестової вибірки"
 
 
 @st.cache_data
 def list_models():
-    """Таблиця збережених моделей (по одній на архітектуру і датасет - з найкращим seed)."""
-    rows = []
-    for path in glob.glob(os.path.join(MODELS_DIR, "*.pt")):
-        run_id, key, dataset, seed = re.match(r"run(\d+)_(\w+)_(synth|neu)_s(\d+)\.pt", os.path.basename(path)).groups()
-        _, ckpt = get_model(path)
-        rows.append({"path": path, "run_id": int(run_id), "arch_key": key, "dataset": dataset, "seed": int(seed),
-                     "test_bacc": ckpt["test"]["bacc"], "arch": ckpt["arch"]})
-    df = pd.DataFrame(rows)
-    if df.empty:
-        return df
-    df = df.sort_values("test_bacc", ascending=False).drop_duplicates(["arch_key", "dataset"])
-    res = ExperimentDB().query("SELECT arch_key, arch_short, params, macs, model_kb_int8 FROM dim_architecture")
-    return df.merge(res, on="arch_key").sort_values(["dataset", "macs"])
+    """Моделі, вибрані за validation (по одній на метод + базові + «модель для розгортання»)."""
+    db = ExperimentDB()
+    last = db.query("SELECT experiment FROM fact_final ORDER BY final_id DESC LIMIT 1")
+    if last.empty:
+        return pd.DataFrame(), None
+    experiment = last.experiment[0]
+    df = db.query("""SELECT c.dataset_id AS dataset, c.method, c.model_name, c.seed, c.mean_val_bacc,
+                            f.val_bacc, COALESCE(f.holdout_bacc, f.test_bacc) AS eval_bacc, f.params, f.macs,
+                            f.model_path, f.confusion_json, a.arch_short, a.model_kb_int8, d.int8_file_kb
+                     FROM final_choice c
+                     JOIN fact_final f ON f.experiment=c.experiment AND f.model_name=c.model_name
+                          AND f.dataset_id=c.dataset_id AND f.seed=c.seed
+                     LEFT JOIN dim_architecture a ON a.arch_key = f.arch_key
+                     LEFT JOIN fact_deploy d ON d.experiment=c.experiment AND d.method=c.method
+                     WHERE c.experiment=?""", (experiment,))
+    df["arch_short"] = df.arch_short.fillna(df.model_name)
+    return df, experiment
 
 
-models = list_models()
+models, experiment = list_models()
 st.title("Класифікація дефектів металевої поверхні")
 if models.empty:
-    st.warning("Немає навчених моделей. Спочатку запусти `python 7_final_train.py --run <номер> --dataset synth`.")
+    st.warning("Немає навчених моделей. Спочатку запусти `python 7_final_train.py --experiment <назва>`.")
     st.stop()
 
 # ------------------------------------------------------------------ вибір моделі
@@ -70,29 +77,31 @@ with st.sidebar:
     st.header("Модель")
     dataset = st.radio("Навчена на", ["synth", "neu"], format_func=lambda d: DATASET_NAMES[d])
     options = models[models.dataset == dataset].reset_index(drop=True)
-    # за замовчуванням - найменша мережа, точність якої не більше ніж на 0.01 нижча за найкращу
-    default = int(options[options.test_bacc >= options.test_bacc.max() - 0.01].macs.idxmin())
-    idx = st.selectbox("Архітектура", options.index, index=default,
-                       format_func=lambda i: f"{options.params[i] / 1000:.1f} тис. параметрів · "
-                                             f"bacc {options.test_bacc[i]:.3f}")
+    # за замовчуванням - модель, вибрана правилом за validation (src/experiment.py, SELECTION_RULE)
+    default = options.index[options.method == "Модель для розгортання"]
+    idx = st.selectbox("Метод / модель", options.index, index=int(default[0]) if len(default) else 0,
+                       format_func=lambda i: f"{options.method[i]} · {options.params[i] / 1000:.1f} тис. параметрів")
     chosen = options.loc[idx]
     st.caption(chosen.arch_short)
     c1, c2 = st.columns(2)
     c1.metric("Параметрів", f"{chosen.params:,}".replace(",", " "))
-    c2.metric("Розмір (int8)", f"{chosen.model_kb_int8:.1f} КБ")
+    int8 = chosen.int8_file_kb if dataset == "synth" and pd.notna(chosen.int8_file_kb) else chosen.model_kb_int8
+    c2.metric("Ваги INT8", f"{int8:.1f} КБ" if pd.notna(int8) else "-")
     c1.metric("MACs", f"{chosen.macs / 1e6:.1f} млн")
-    c2.metric("Test bacc", f"{chosen.test_bacc:.3f}")
+    c2.metric("Val bacc", f"{chosen.val_bacc:.3f}")
+    st.metric("Bacc на " + ("відкладеній вибірці" if dataset == "synth" else "тесті"), f"{chosen.eval_bacc:.3f}")
+    st.caption("Модель і чекпойнт вибрано лише за validation; відкладені дані у виборі участі не брали.")
 
-model, ckpt = get_model(chosen.path)
+model, ckpt = get_model(chosen.model_path)
 classes = ckpt["classes"]
 
 # ------------------------------------------------------------------ класифікація
 left, right = st.columns([1, 2])
 with left:
-    source = st.radio("Зображення", ["Випадкове з тестової вибірки", "Завантажити своє"], horizontal=True)
+    x_test, y_test, set_name = get_eval_images(dataset)
+    source = st.radio("Зображення", [f"Випадкове з {set_name}", "Завантажити своє"], horizontal=True)
     true_label = None
     if source.startswith("Випадкове"):
-        x_test, y_test = get_test_images(dataset)
         if st.button("Інше зображення") or "image_idx" not in st.session_state:
             st.session_state.image_idx = int(np.random.randint(len(y_test)))
         i = st.session_state.image_idx % len(y_test)
@@ -131,39 +140,43 @@ st.divider()
 tab1, tab2, tab3 = st.tabs(["Точність і розмір мереж", "Матриця невідповідностей", "ICS проти інших алгоритмів"])
 
 with tab1:
-    final = analysis.final_results(int(chosen.run_id))
-    final["Датасет"] = final.dataset_id.map(DATASET_NAMES)
-    fig = px.line(final, x="macs", y="test_bacc", color="Датасет", markers=True, log_x=True,
-                  hover_name="arch_short", hover_data={"params": True},
-                  labels={"macs": "MACs (лог. шкала)", "test_bacc": "balanced accuracy на тесті"})
-    fig.add_trace(go.Scatter(x=[chosen.macs], y=[chosen.test_bacc], mode="markers", name="обрана модель",
-                             marker=dict(size=16, symbol="star", color="gold", line=dict(width=1, color="black"))))
+    fin = ExperimentDB().query("""
+        SELECT f.dataset_id, f.model_name, AVG(COALESCE(f.holdout_bacc, f.test_bacc)) AS bacc, f.params, f.macs,
+               MIN(c.method) AS method
+        FROM fact_final f JOIN final_candidate c ON c.experiment=f.experiment AND c.model_name=f.model_name
+        WHERE f.experiment=? AND f.dataset_id=? GROUP BY f.model_name""", (experiment, dataset))
+    fig = px.scatter(fin, x="macs", y="bacc", color="method", log_x=True, hover_name="model_name",
+                     hover_data={"params": True},
+                     labels={"macs": "MACs (лог. шкала)", "bacc": "balanced accuracy (середнє за seed)",
+                             "method": "метод"})
+    fig.update_traces(marker=dict(size=11))
+    fig.add_trace(go.Scatter(x=[chosen.macs], y=[chosen.eval_bacc], mode="markers", name="обрана модель",
+                             marker=dict(size=18, symbol="star", color="gold", line=dict(width=1, color="black"))))
     fig.update_layout(height=420)
     st.plotly_chart(fig, use_container_width=True)
-    st.caption("Мережі з фронту Парето, знайденого ICS: чим більша мережа, тим точніша, але точність насичується.")
+    st.caption("Фіналісти кожного методу пошуку та базові моделі, повністю навчені з трьома seed.")
 
 with tab2:
-    cm = ExperimentDB().query("SELECT confusion_json FROM fact_final WHERE run_id=? AND arch_key=? AND dataset_id=?",
-                              (int(chosen.run_id), chosen.arch_key, dataset))
-    matrix = np.sum([np.array(json.loads(m)) for m in cm.confusion_json], axis=0)
+    matrix = np.array(json.loads(chosen.confusion_json), dtype=float)
     matrix = matrix / matrix.sum(1, keepdims=True)
     names = [CLASS_NAMES.get(c, c) for c in classes]
     fig = px.imshow(matrix, x=names, y=names, text_auto=".2f", color_continuous_scale="Blues",
                     labels=dict(x="передбачений клас", y="справжній клас", color="частка"))
     fig.update_layout(height=450)
     st.plotly_chart(fig, use_container_width=True)
-    st.caption(f"Тестова вибірка {DATASET_NAMES[dataset]}, сума по {len(cm)} запусках з різними seed.")
+    st.caption(f"Обраний чекпойнт, {'відкладена вибірка' if dataset == 'synth' else 'тест'} "
+               f"{DATASET_NAMES[dataset]}.")
 
 with tab3:
-    runs = analysis.runs()
-    experiments = runs.dropna(subset=["experiment"]).groupby("experiment").size()
-    if len(experiments):
-        conv = analysis.convergence(experiments.idxmax())     # експеримент з найбільшою кількістю запусків
-        grid = np.linspace(conv.groupby("run_id").n_trained.min().max(), conv.n_trained.max(), 60)
+    curves = analysis.hv_curves(experiment)
+    if len(curves):
         fig = go.Figure()
-        for algorithm, group in conv.groupby("algorithm"):
-            curves = np.array([np.interp(grid, g.n_trained, g.hv) for _, g in group.groupby("run_id")])
-            fig.add_trace(go.Scatter(x=grid, y=curves.mean(0), name=algorithm, mode="lines", line=dict(width=3)))
+        for algorithm in MAIN_ALGORITHMS:
+            c = curves[curves.algorithm == algorithm]
+            if len(c):
+                c = np.stack(c.curve.to_numpy())
+                fig.add_trace(go.Scatter(x=np.arange(1, c.shape[1] + 1), y=c.mean(0), name=algorithm, mode="lines",
+                                         line=dict(width=3 if algorithm == "ICS" else 2)))
         fig.update_layout(height=420, xaxis_title="кількість навчених мереж", yaxis_title="гіпероб'єм (HV)")
         st.plotly_chart(fig, use_container_width=True)
-        st.caption("Якість знайденого фронту Парето залежно від кількості навчених мереж (середнє по запусках).")
+        st.caption("Якість знайденого фронту Парето після кожної навченої мережі (середнє за парними повторами).")

@@ -18,9 +18,19 @@ def dataset_info(name: str) -> dict:
         return json.load(f)
 
 
-def load_arrays(name: str) -> dict:
-    """Масиви x_train, y_train, x_val, ... з .npz файлу датасету."""
-    path = glob.glob(os.path.join(DATASETS[name], "*.npz"))[0]
+def load_arrays(name: str, part: str = "main") -> dict:
+    """Масиви з .npz файлу датасету.
+    part="main"    - x_train, y_train, x_val, ... (основний файл);
+    part="holdout" - x_holdout, y_holdout (нова відкладена вибірка, лише для фінальних метрик);
+    part="dirty"   - train без очистки (для перевірки ефекту очистки)."""
+    if part == "main":
+        files = [f for f in glob.glob(os.path.join(DATASETS[name], "*.npz"))
+                 if os.path.basename(f) not in ("holdout_64.npz", "dirty_64.npz")]
+        path = files[0]
+    else:
+        path = os.path.join(DATASETS[name], f"{part}_64.npz")
+        if not os.path.exists(path):
+            return {}
     with np.load(path) as z:
         return {k: z[k] for k in z.files}
 
@@ -65,13 +75,14 @@ def class_weights(labels: np.ndarray, n_classes: int) -> torch.Tensor:
 
 
 def get_loaders(name: str = "synth", search: bool = False, batch_size: int = 32, seed: int = 0,
-                per_image: bool = True, use_class_weights: bool = True) -> dict:
+                per_image: bool = True, use_class_weights: bool = True, dirty: bool = False) -> dict:
     """
     search=True  -> навчання на малій підмножині train (для швидкої оцінки кандидатів у пошуку);
     search=False -> повний train.
-    Валідація і тест завжди повні.
+    dirty=True   -> train без очистки (перевірка ефекту очистки), val/test - ті самі кадри без калібрування.
+    Валідація і тест завжди повні. Якщо є відкладена вибірка, додається loader "holdout".
     """
-    a = load_arrays(name)
+    a = load_arrays(name, "dirty" if dirty else "main")
     info = dataset_info(name)
     if search and "x_search_train" in a:
         x_train, y_train = a["x_search_train"], a["y_search_train"]
@@ -81,7 +92,7 @@ def get_loaders(name: str = "synth", search: bool = False, batch_size: int = 32,
     norm = {"per_image": per_image, "mean": info["train_mean"], "std": info["train_std"]}
     generator = torch.Generator().manual_seed(seed)
     balanced = "class_weights" not in info     # на NEU класи збалансовані, ваги не потрібні
-    return {
+    loaders = {
         "train": torch.utils.data.DataLoader(SteelDataset(x_train, y_train, augment=True, **norm),
                                              batch_size=batch_size, shuffle=True, generator=generator),
         "val": torch.utils.data.DataLoader(SteelDataset(a["x_val"], a["y_val"], **norm), batch_size=256),
@@ -89,3 +100,8 @@ def get_loaders(name: str = "synth", search: bool = False, batch_size: int = 32,
         "classes": info["classes"],
         "class_weights": class_weights(y_train, n_classes) if use_class_weights and not balanced else None,
     }
+    h = load_arrays(name, "holdout") if not dirty else {}
+    if h:
+        loaders["holdout"] = torch.utils.data.DataLoader(SteelDataset(h["x_holdout"], h["y_holdout"], **norm),
+                                                         batch_size=256)
+    return loaders

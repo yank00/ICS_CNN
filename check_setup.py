@@ -4,6 +4,7 @@ import time
 import numpy as np
 import torch
 
+from src.baselines import count_macs, mobilenet_v3_small
 from src.data import get_loaders
 from src.model import SearchedCNN, count_params
 from src.resources import count_resources
@@ -19,14 +20,18 @@ for _ in range(300):
     arch = decode(rng.random(GENOME_DIM))
     if count_params(SearchedCNN(arch)) != count_resources(arch)["params"]:
         mismatches += 1
-print("Незбігів у кількості параметрів:", mismatches)
+    if count_macs(SearchedCNN(arch)) != count_resources(arch)["macs"]:
+        mismatches += 1
+print("Незбігів у кількості параметрів і MACs:", mismatches)
+print("MobileNetV3-Small:", count_macs(mobilenet_v3_small(6)), "MACs")
 
 # 2. дані
 for name in ["synth", "neu"]:
     loaders = get_loaders(name)
     x, y = next(iter(loaders["train"]))
     print(name, "| train:", len(loaders["train"].dataset), "val:", len(loaders["val"].dataset),
-          "test:", len(loaders["test"].dataset), "| batch:", tuple(x.shape))
+          "test:", len(loaders["test"].dataset),
+          "holdout:", len(loaders["holdout"].dataset) if "holdout" in loaders else "-", "| batch:", tuple(x.shape))
 
 # 3. пробне навчання
 arch = Architecture(stem_channels=16, stages=[Stage("dsconv", 2, 32, 3, 1, True), Stage("mbconv", 2, 48, 3, 3, True)],

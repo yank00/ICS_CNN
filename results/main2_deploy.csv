@@ -1,0 +1,9 @@
+﻿experiment,method,model_name,seed,params,macs,fp32_file_kb,int8_file_kb,int8_estimate_kb,latency_ms_1thread,rss_peak_delta_mb,bacc_fp32,bacc_int8,eval_set,device_info
+main2,CS,arch:9b543fed45e4c73b,2,21642,5716928,87.79,29.23,21.13,2.613,0.01171875,0.7909951790882408,0.7914651096071655,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"
+main2,DS-CNN,DS-CNN,1,27910,5032512,114.52,39.67,27.26,1.586,0.0,0.7626906635029926,0.764613906067321,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"
+main2,ICS,arch:751e92c49afd8103,2,12836,4115008,53.39,20.91,12.54,2.019,0.0,0.8138006784328912,0.8122576846679687,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"
+main2,MobileNetV3-Small,MobileNetV3-Small,1,1523718,5203712,5999.34,1621.24,,4.289,0.0,0.6567392661747871,0.6572897309162913,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"
+main2,NSGA-II,arch:b3b35a03bd20363e,0,16854,7009056,68.84,24.89,16.46,1.627,0.0,0.8111884708777827,0.8097296242229594,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"
+main2,Random,arch:b1dabdf3a9cc5edb,1,73814,8467328,293.15,86.51,72.08,2.617,0.0,0.8114629074052861,0.8103640522274947,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"
+main2,Random-MACs,arch:adcb5f09026f1c59,1,61866,4696000,249.66,81.33,60.42,2.359,0.0,0.8144293279685965,0.8164266339662447,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"
+main2,Модель для розгортання,arch:b1dabdf3a9cc5edb,1,73814,8467328,293.15,86.51,72.08,2.558,0.0,0.8114629074052861,0.8103640522274947,holdout,"AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD | Windows 10 | torch 2.14.1+cpu"

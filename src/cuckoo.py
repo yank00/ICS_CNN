@@ -2,7 +2,10 @@
 Багатокритеріальний пошук архітектури:
     ImprovedCuckooSearch  - Improved Cuckoo Search (ICS), основний алгоритм;
     CuckooSearch          - класичний Cuckoo Search (Yang & Deb), для порівняння;
-    RandomSearch          - випадковий пошук, для порівняння.
+    RandomSearch          - випадковий пошук, для порівняння;
+    StratifiedRandomSearch - випадковий пошук, рівномірно стратифікований за MACs;
+    NSGA2                 - генетичний алгоритм NSGA-II (Deb et al., 2002).
+Абляції ICS: «ICS-noOBL» (випадкова початкова популяція) і «ICS-noRepair» (без ремонту кандидатів).
 
 Бюджет усіх алгоритмів однаковий - кількість навчених мереж.
 
@@ -169,7 +172,9 @@ class BaseSearch:
     def evaluate(self, x, phase) -> Solution:
         s = self.problem.evaluate(x)
         self.update_archive(s)
-        self.send("eval", phase=phase, solution=s)
+        # гіпероб'єм архіву після кожної оцінки і повний час від старту пошуку
+        self.send("eval", phase=phase, solution=s, hv=self.problem.hypervolume(self.archive),
+                  elapsed_s=round(time.time() - self.start_time, 2))
         return s
 
     def update_archive(self, s: Solution):
@@ -208,6 +213,100 @@ class RandomSearch(BaseSearch):
                 if self.finished():
                     break
                 self.evaluate(self.random_genome(), "random")
+            self.end_generation()
+        return self.archive
+
+
+# ----------------------------------------------------------------------------- стратифікований випадковий пошук
+class StratifiedRandomSearch(BaseSearch):
+    """Випадкові мережі, але рівномірно по діапазону MACs: логарифмічна шкала MACs ділиться на pop_size
+    страт, і в кожному поколінні з кожної страти береться одна допустима ще не навчена мережа."""
+    name = "Random-MACs"
+
+    def sample_in(self, lo, hi, tries=400):
+        for _ in range(tries):
+            x = self.random_genome()
+            arch, res, feasible, _ = self.problem.check(x)
+            if feasible and arch.key not in self.problem.cache and lo <= math.log10(res["macs"]) < hi:
+                return x
+        return self.random_genome()
+
+    def run(self):
+        lo, hi = self.problem.bounds["macs"]
+        edges = np.linspace(math.log10(lo), math.log10(hi), self.n + 1)
+        while not self.finished():
+            for k in self.rng.permutation(self.n):
+                if self.finished():
+                    break
+                self.evaluate(self.sample_in(edges[k], edges[k + 1]), "random")
+            self.end_generation()
+        return self.archive
+
+
+# ----------------------------------------------------------------------------- NSGA-II
+class NSGA2(BaseSearch):
+    """NSGA-II: бінарний турнір за рангом і crowding distance, SBX-схрещування, поліноміальна мутація,
+    відбір (μ + λ) за недомінованим сортуванням."""
+    name = "NSGA-II"
+
+    def __init__(self, *args, eta_c=15.0, eta_m=20.0, p_cross=0.9, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.eta_c, self.eta_m, self.p_cross = eta_c, eta_m, p_cross
+        self.p_mut = 1.0 / GENOME_DIM
+
+    def rank_crowding(self, pop):
+        F = np.array([s.F for s in pop])
+        rank, cd = np.zeros(len(pop)), np.zeros(len(pop))
+        for k, front in enumerate(non_dominated_sort(F)):
+            rank[front] = k
+            cd[front] = crowding_distance(F[front])
+        return rank, cd
+
+    def tournament(self, pop, rank, cd):
+        i, j = self.rng.choice(len(pop), 2, replace=False)
+        if rank[i] != rank[j]:
+            return pop[i] if rank[i] < rank[j] else pop[j]
+        return pop[i] if cd[i] >= cd[j] else pop[j]
+
+    def sbx(self, p1, p2):
+        c1, c2 = p1.copy(), p2.copy()
+        if self.rng.random() > self.p_cross:
+            return c1, c2
+        for k in range(GENOME_DIM):
+            if self.rng.random() < 0.5 and abs(p1[k] - p2[k]) > 1e-9:
+                u = self.rng.random()
+                beta = (2 * u) ** (1 / (self.eta_c + 1)) if u <= 0.5 else (1 / (2 * (1 - u))) ** (1 / (self.eta_c + 1))
+                c1[k] = 0.5 * ((1 + beta) * p1[k] + (1 - beta) * p2[k])
+                c2[k] = 0.5 * ((1 - beta) * p1[k] + (1 + beta) * p2[k])
+        return c1.clip(0, 1), c2.clip(0, 1)
+
+    def mutate(self, x):
+        x = x.copy()
+        for k in range(GENOME_DIM):
+            if self.rng.random() < self.p_mut:
+                u = self.rng.random()
+                if u < 0.5:
+                    delta = (2 * u + (1 - 2 * u) * (1 - x[k]) ** (self.eta_m + 1)) ** (1 / (self.eta_m + 1)) - 1
+                else:
+                    delta = 1 - (2 * (1 - u) + 2 * (u - 0.5) * x[k] ** (self.eta_m + 1)) ** (1 / (self.eta_m + 1))
+                x[k] = x[k] + delta
+        return x.clip(0, 1)
+
+    def run(self):
+        pop = [self.evaluate(self.random_genome(), "init") for _ in range(self.n)]
+        self.end_generation()
+        while not self.finished():
+            rank, cd = self.rank_crowding(pop)
+            children = []
+            while len(children) < self.n and not self.finished():
+                p1, p2 = self.tournament(pop, rank, cd), self.tournament(pop, rank, cd)
+                for c in self.sbx(p1.x, p2.x):
+                    if len(children) < self.n and not self.finished():
+                        children.append(self.evaluate(self.mutate(c), "offspring"))
+            union = pop + children
+            rank, cd = self.rank_crowding(union)
+            order = sorted(range(len(union)), key=lambda i: (rank[i], -cd[i]))
+            pop = [union[i] for i in order[:self.n]]
             self.end_generation()
         return self.archive
 
@@ -254,8 +353,9 @@ class ImprovedCuckooSearch(BaseSearch):
     name = "ICS"
 
     def __init__(self, *args, alpha_max=0.35, alpha_min=0.02, pa_max=0.4, pa_min=0.1,
-                 cr_max=0.6, cr_min=0.1, p_archive=0.5, **kwargs):
+                 cr_max=0.6, cr_min=0.1, p_archive=0.5, use_obl=True, use_repair=True, **kwargs):
         super().__init__(*args, **kwargs)
+        self.use_obl, self.use_repair = use_obl, use_repair     # для абляцій
         self.alpha_max, self.alpha_min = alpha_max, alpha_min
         self.pa_max, self.pa_min = pa_max, pa_min
         self.cr_max, self.cr_min = cr_max, cr_min
@@ -278,6 +378,8 @@ class ImprovedCuckooSearch(BaseSearch):
     def init_population(self):
         """1: OBL - генеруємо точки та протилежні до них (1 - x), відбираємо допустимі
         мережі рівномірно від найменших до найбільших за MACs."""
+        if not self.use_obl:
+            return [self.random_genome() for _ in range(self.n)]
         X = self.rng.random((self.n * 6, GENOME_DIM))
         X = np.vstack([X, 1.0 - X])
         candidates = []
@@ -320,6 +422,8 @@ class ImprovedCuckooSearch(BaseSearch):
     def repair(self, make_candidate):
         """6: перегенеруємо кандидата, якщо він порушує обмеження або вже навчений."""
         x = make_candidate()
+        if not self.use_repair:
+            return x
         for _ in range(12):
             arch, res, feasible, violation = self.problem.check(x)
             if feasible and arch.key not in self.problem.cache:
@@ -387,4 +491,22 @@ class ImprovedCuckooSearch(BaseSearch):
         return self.archive
 
 
-ALGORITHMS = {"ICS": ImprovedCuckooSearch, "CS": CuckooSearch, "Random": RandomSearch}
+class ICSNoOBL(ImprovedCuckooSearch):
+    name = "ICS-noOBL"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, use_obl=False, **kwargs)
+
+
+class ICSNoRepair(ImprovedCuckooSearch):
+    name = "ICS-noRepair"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, use_repair=False, **kwargs)
+
+
+ALGORITHMS = {"ICS": ImprovedCuckooSearch, "CS": CuckooSearch, "Random": RandomSearch,
+              "Random-MACs": StratifiedRandomSearch, "NSGA-II": NSGA2,
+              "ICS-noOBL": ICSNoOBL, "ICS-noRepair": ICSNoRepair}
+MAIN_ALGORITHMS = ["ICS", "CS", "Random", "Random-MACs", "NSGA-II"]
+ABLATIONS = ["ICS-noOBL", "ICS-noRepair"]

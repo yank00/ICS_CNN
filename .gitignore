@@ -14,3 +14,10 @@ data/NEU-CLS-64/
 # службові бази
 results/demo.db
 results/smoke.db
+
+# великі файли, які відтворюються скриптами
+data/SynthSteel-6/dirty_64.npz
+results/deploy/
+results/old/
+*.db-wal
+*.db-shm

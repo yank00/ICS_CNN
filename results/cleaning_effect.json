@@ -1,0 +1,60 @@
+{
+  "arch": "stem16 | mb2x16k3e3+SE | ds2x32k3 | mb2x48k3e6+SE",
+  "epochs": 25,
+  "runs": [
+    {
+      "варіант": "без очистки",
+      "seed": 0,
+      "train": 4032,
+      "val bacc": 0.8264,
+      "test bacc": 0.8198,
+      "test macro-F1": 0.8162,
+      "recall crack": 0.8788
+    },
+    {
+      "варіант": "без очистки",
+      "seed": 1,
+      "train": 4032,
+      "val bacc": 0.8065,
+      "test bacc": 0.8339,
+      "test macro-F1": 0.8329,
+      "recall crack": 0.8788
+    },
+    {
+      "варіант": "без очистки",
+      "seed": 2,
+      "train": 4032,
+      "val bacc": 0.825,
+      "test bacc": 0.8402,
+      "test macro-F1": 0.8445,
+      "recall crack": 0.9394
+    },
+    {
+      "варіант": "з очисткою",
+      "seed": 0,
+      "train": 3834,
+      "val bacc": 0.797,
+      "test bacc": 0.8358,
+      "test macro-F1": 0.8299,
+      "recall crack": 0.9697
+    },
+    {
+      "варіант": "з очисткою",
+      "seed": 1,
+      "train": 3834,
+      "val bacc": 0.8103,
+      "test bacc": 0.8462,
+      "test macro-F1": 0.8466,
+      "recall crack": 0.9394
+    },
+    {
+      "варіант": "з очисткою",
+      "seed": 2,
+      "train": 3834,
+      "val bacc": 0.7819,
+      "test bacc": 0.8399,
+      "test macro-F1": 0.8463,
+      "recall crack": 0.9697
+    }
+  ]
+}
